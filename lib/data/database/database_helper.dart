@@ -32,6 +32,7 @@ class DatabaseHelper {
       dbPath,
       options: OpenDatabaseOptions(
         version: AppConstants.databaseVersion,
+        singleInstance: customPath == null,
         onCreate: _onCreate,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');

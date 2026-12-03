@@ -57,19 +57,31 @@ void main() {
 
   testWidgets('App loads offline dashboard with 5 members and hidden totals',
       (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
     SharedPreferences.setMockInitialValues({});
-    final dbHelper = DatabaseHelper(
-      customPath: inMemoryDatabasePath,
-      databaseFactoryOverride: databaseFactoryFfi,
-    );
-    final repo = KhataRepository(dbHelper);
-    final appState = AppState(
-      repository: repo,
-      settingsService: SettingsService(),
-      syncService: SyncService(repo),
-      reportService: ReportService(repo),
-    );
-    await appState.initialize();
+    late DatabaseHelper dbHelper;
+    late AppState appState;
+
+    await tester.runAsync(() async {
+      dbHelper = DatabaseHelper(
+        customPath: inMemoryDatabasePath,
+        databaseFactoryOverride: databaseFactoryFfi,
+      );
+      final repo = KhataRepository(dbHelper);
+      appState = AppState(
+        repository: repo,
+        settingsService: SettingsService(),
+        syncService: SyncService(repo),
+        reportService: ReportService(repo),
+      );
+      await appState.initialize();
+    });
 
     await tester.pumpWidget(HandiKhataApp(appState: appState));
     await tester.pumpAndSettle();
@@ -83,10 +95,10 @@ void main() {
     expect(find.text('Rs. •••••'), findsWidgets);
 
     // Switch to Urdu and verify RTL and Urdu title
-    await appState.setLanguage(AppLanguage.urdu);
+    await tester.runAsync(() => appState.setLanguage(AppLanguage.urdu));
     await tester.pumpAndSettle();
     expect(find.text('ہانڈی کھاتہ'), findsWidgets);
 
-    await dbHelper.close();
+    await tester.runAsync(() => dbHelper.close());
   });
 }
