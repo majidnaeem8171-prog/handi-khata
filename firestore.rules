@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthorizedGroupMember(groupId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)/authorized_users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/groups/$(groupId)/authorized_users/$(request.auth.uid)).data.isActive == true;
+    }
+
+    match /groups/{groupId} {
+      allow read: if isAuthorizedGroupMember(groupId);
+      allow write: if false;
+
+      match /authorized_users/{uid} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /members/{memberId} {
+        allow read, write: if isAuthorizedGroupMember(groupId);
+      }
+
+      match /categories/{categoryId} {
+        allow read, write: if isAuthorizedGroupMember(groupId);
+      }
+
+      match /expenses/{expenseId} {
+        allow read, write: if isAuthorizedGroupMember(groupId);
+      }
+
+      match /payments/{paymentId} {
+        allow read, write: if isAuthorizedGroupMember(groupId);
+      }
+
+      match /shopping_items/{itemId} {
+        allow read, write: if isAuthorizedGroupMember(groupId);
+      }
+
+      match /audit_logs/{logId} {
+        allow read, create: if isAuthorizedGroupMember(groupId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
