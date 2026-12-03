@@ -215,16 +215,31 @@ void main() {
       idempotencyKey: 'remote_idem_1',
     );
 
+    final remotePayment = PaymentModel(
+      id: 'remote_pay_1',
+      groupId: AppConstants.defaultGroupId,
+      memberId: members[1].id,
+      creatorId: members[1].id,
+      amount: 300,
+      paymentDate: now,
+      paymentMethod: 'Cash',
+      createdAt: now,
+      updatedAt: now,
+      idempotencyKey: 'remote_pay_idem_1',
+    );
+
     final workingAdapter = _FakeRemoteAdapter(
       shouldFailPush: false,
       remoteExpenses: [remoteExpense],
+      remotePayments: [remotePayment],
     );
     final workingSync = SyncService(repository, remoteAdapter: workingAdapter);
     final okResult = await workingSync.synchronize(isOnline: true);
 
     expect(okResult.pushedCount, 1);
-    expect(okResult.pulledCount, 1);
+    expect(okResult.pulledCount, 2);
     expect(await repository.getPendingSyncCount(), 0);
     expect((await repository.getExpenses()).length, 2);
+    expect((await repository.getPayments()).length, 1);
   });
 }
